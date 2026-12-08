@@ -1,0 +1,40 @@
+{
+	"name": "ds_adf_source_folder_metadata_sd",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_adf_learn_sink_sd",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"source_container_name": {
+				"type": "string"
+			},
+			"source_folder_name": {
+				"type": "string"
+			},
+			"source_file_name": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "Binary",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": {
+					"value": "@dataset().source_file_name",
+					"type": "Expression"
+				},
+				"folderPath": {
+					"value": "@dataset().source_folder_name",
+					"type": "Expression"
+				},
+				"fileSystem": {
+					"value": "@dataset().source_container_name",
+					"type": "Expression"
+				}
+			}
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

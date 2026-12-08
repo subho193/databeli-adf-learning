@@ -1,0 +1,54 @@
+{
+	"name": "ds_adf_source_sd",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_adf_learn_sd",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"schema_name_source": {
+				"type": "string"
+			},
+			"table_name_source": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [
+			{
+				"name": "CustomerID",
+				"type": "int",
+				"precision": 10
+			},
+			{
+				"name": "CustomerName",
+				"type": "varchar"
+			},
+			{
+				"name": "Region",
+				"type": "varchar"
+			},
+			{
+				"name": "Email",
+				"type": "varchar"
+			},
+			{
+				"name": "ModifiedDate",
+				"type": "datetime2",
+				"scale": 7
+			}
+		],
+		"typeProperties": {
+			"schema": {
+				"value": "@dataset().schema_name_source",
+				"type": "Expression"
+			},
+			"table": {
+				"value": "@dataset().table_name_source",
+				"type": "Expression"
+			}
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

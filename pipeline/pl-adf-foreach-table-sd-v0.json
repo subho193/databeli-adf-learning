@@ -1,0 +1,97 @@
+{
+	"name": "pl-adf-foreach-table-sd-v0",
+	"properties": {
+		"activities": [
+			{
+				"name": "Execute Same Pipeline ForEach Table",
+				"description": "This Pipeline helps us to execute the same pipeline for multiple tables;",
+				"type": "ForEach",
+				"dependsOn": [
+					{
+						"activity": "Input Parameters",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('Input Parameters').output.value",
+						"type": "Expression"
+					},
+					"isSequential": false,
+					"activities": [
+						{
+							"name": "Execute Data Ingestion Pipeline",
+							"type": "ExecutePipeline",
+							"dependsOn": [],
+							"policy": {
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"pipeline": {
+									"referenceName": "pl_adf_copy_sd_v0",
+									"type": "PipelineReference"
+								},
+								"waitOnCompletion": true,
+								"parameters": {
+									"source_schema": {
+										"value": "@item().table_schema",
+										"type": "Expression"
+									},
+									"source_table": {
+										"value": "@item().table_name\n\t\t",
+										"type": "Expression"
+									},
+									"sink_root": {
+										"value": "@item().sink_root\r\n",
+										"type": "Expression"
+									},
+									"sink_sub_root": {
+										"value": "@item().sink_sub_root",
+										"type": "Expression"
+									}
+								}
+							}
+						}
+					]
+				}
+			},
+			{
+				"name": "Input Parameters",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": "select table_name,table_schema,sink_root,sink_sub_root from metadata.table_metadata;",
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "ds_adf_source_sd",
+						"type": "DatasetReference",
+						"parameters": {
+							"schema_name_source": "any_schema",
+							"table_name_source": "any_table"
+						}
+					},
+					"firstRowOnly": false
+				}
+			}
+		],
+		"annotations": [],
+		"lastPublishTime": "2026-12-05T18:14:35Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

@@ -1,0 +1,25 @@
+{
+	"name": "tgr-scheduled-source-sink-sd",
+	"properties": {
+		"annotations": [],
+		"runtimeState": "Started",
+		"pipelines": [
+			{
+				"pipelineReference": {
+					"referenceName": "pl-adf-file-transfer-source-to-target-v1",
+					"type": "PipelineReference"
+				}
+			}
+		],
+		"type": "ScheduleTrigger",
+		"typeProperties": {
+			"recurrence": {
+				"frequency": "Minute",
+				"interval": 15,
+				"startTime": "2026-12-08T08:57:00",
+				"endTime": "2026-12-09T03:57:00",
+				"timeZone": "India Standard Time"
+			}
+		}
+	}
+}

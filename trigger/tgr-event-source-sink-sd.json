@@ -1,0 +1,28 @@
+{
+	"name": "tgr-event-source-sink-sd",
+	"properties": {
+		"annotations": [],
+		"runtimeState": "Started",
+		"pipelines": [
+			{
+				"pipelineReference": {
+					"referenceName": "pl-adf-file-transfer-source-to-target-v1",
+					"type": "PipelineReference"
+				},
+				"parameters": {
+					"trigger_file_name": "@triggerBody().fileName"
+				}
+			}
+		],
+		"type": "BlobEventsTrigger",
+		"typeProperties": {
+			"blobPathBeginsWith": "/source-system/blobs/source-folder",
+			"blobPathEndsWith": ".txt",
+			"ignoreEmptyBlobs": true,
+			"scope": "/subscriptions/2ac1a8b3-d9ac-44c8-b6e7-71c297c680ce/resourceGroups/rg-sd-adf-learn/providers/Microsoft.Storage/storageAccounts/saadflearnsd",
+			"events": [
+				"Microsoft.Storage.BlobCreated"
+			]
+		}
+	}
+}

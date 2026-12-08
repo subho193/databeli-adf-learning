@@ -1,0 +1,39 @@
+{
+	"name": "pl-adf-read-sd",
+	"properties": {
+		"activities": [
+			{
+				"name": "Read_Data_Pipeline",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "ds_adf_source_sd",
+						"type": "DatasetReference",
+						"parameters": {
+							"schema_name_source": "dbo",
+							"table_name_source": "Products"
+						}
+					},
+					"firstRowOnly": true
+				}
+			}
+		],
+		"annotations": [],
+		"lastPublishTime": "2026-12-03T07:56:24Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

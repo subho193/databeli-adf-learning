@@ -1,0 +1,304 @@
+{
+	"name": "pl_adf_copy_sd_v1",
+	"properties": {
+		"activities": [
+			{
+				"name": "Success Email Notification",
+				"type": "ExecutePipeline",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
+				"dependsOn": [
+					{
+						"activity": "Pipeline Process Criteria Check",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "pl-adf-email-notification-sd",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true,
+					"parameters": {
+						"ingested_table_name": {
+							"value": "@pipeline().parameters.source_table",
+							"type": "Expression"
+						},
+						"status": "Successful",
+						"email_recipient": {
+							"value": "@pipeline().globalParameters.global_email_recipient",
+							"type": "Expression"
+						}
+					}
+				}
+			},
+			{
+				"name": "Failed Email Notification",
+				"type": "ExecutePipeline",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
+				"dependsOn": [
+					{
+						"activity": "Pipeline Process Criteria Check",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "pl-adf-email-notification-sd",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true,
+					"parameters": {
+						"ingested_table_name": {
+							"value": "@pipeline().parameters.source_table",
+							"type": "Expression"
+						},
+						"status": "Failed",
+						"email_recipient": {
+							"value": "@pipeline().globalParameters.global_email_recipient",
+							"type": "Expression"
+						}
+					}
+				}
+			},
+			{
+				"name": "Read Watermark Value",
+				"type": "Lookup",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": {
+							"value": "select watermark_value from metadata.table_watermarks\nwhere table_name='@{toLower(pipeline().parameters.source_table)}';",
+							"type": "Expression"
+						},
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "ds_adf_source_sd",
+						"type": "DatasetReference",
+						"parameters": {
+							"schema_name_source": "dbo",
+							"table_name_source": "any_name"
+						}
+					}
+				}
+			},
+			{
+				"name": "Checking Delta Record Count",
+				"type": "Lookup",
+				"dependsOn": [
+					{
+						"activity": "Read Watermark Value",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"sqlReaderQuery": {
+							"value": "select count(*) as count from @{pipeline().parameters.source_schema}.@{pipeline().parameters.source_table} where ModifiedDate > '@{activity('Read Watermark Value').output.firstRow.watermark_value}'",
+							"type": "Expression"
+						},
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"dataset": {
+						"referenceName": "ds_adf_source_sd",
+						"type": "DatasetReference",
+						"parameters": {
+							"schema_name_source": "any_schema_name",
+							"table_name_source": "any_table_name"
+						}
+					}
+				}
+			},
+			{
+				"name": "Pipeline Process Criteria Check",
+				"type": "IfCondition",
+				"dependsOn": [
+					{
+						"activity": "Checking Delta Record Count",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"expression": {
+						"value": "@greater(activity('Checking Delta Record Count').output.firstRow.count,0)",
+						"type": "Expression"
+					},
+					"ifTrueActivities": [
+						{
+							"name": "Data_Ingestion_Pipeline",
+							"type": "Copy",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "AzureSqlSource",
+									"sqlReaderQuery": {
+										"value": "select *\nfrom @{pipeline().parameters.source_schema}.@{toLower(pipeline().parameters.source_table)}\nwhere ModifiedDate > '@{activity('Read Watermark Value').output.firstRow.watermark_value}'",
+										"type": "Expression"
+									},
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"sink": {
+									"type": "DelimitedTextSink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings"
+									},
+									"formatSettings": {
+										"type": "DelimitedTextWriteSettings",
+										"quoteAllText": true,
+										"fileExtension": ".txt"
+									}
+								},
+								"enableStaging": false,
+								"translator": {
+									"type": "TabularTranslator",
+									"typeConversion": true,
+									"typeConversionSettings": {
+										"allowDataTruncation": true,
+										"treatBooleanAsNumber": false
+									}
+								}
+							},
+							"inputs": [
+								{
+									"referenceName": "ds_adf_source_sd",
+									"type": "DatasetReference",
+									"parameters": {
+										"schema_name_source": {
+											"value": "@pipeline().parameters.source_schema",
+											"type": "Expression"
+										},
+										"table_name_source": {
+											"value": "@pipeline().parameters.source_table",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "ds_adf_sink_sd",
+									"type": "DatasetReference",
+									"parameters": {
+										"root_name_sink": {
+											"value": "@pipeline().parameters.sink_root",
+											"type": "Expression"
+										},
+										"sub_root_name_sink": {
+											"value": "@pipeline().parameters.sink_sub_root",
+											"type": "Expression"
+										},
+										"source_table_name": {
+											"value": "@pipeline().parameters.source_table",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						},
+						{
+							"name": "Update Watermark Table on Success",
+							"type": "Script",
+							"dependsOn": [
+								{
+									"activity": "Data_Ingestion_Pipeline",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"linkedServiceName": {
+								"referenceName": "ls_adf_learn_sd",
+								"type": "LinkedServiceReference"
+							},
+							"typeProperties": {
+								"scripts": [
+									{
+										"type": "Query",
+										"text": {
+											"value": "update metadata.table_watermarks\nset watermark_value = SYSUTCDATETIME()\nwhere table_name = '@{pipeline().parameters.source_table}';",
+											"type": "Expression"
+										}
+									}
+								],
+								"scriptBlockExecutionTimeout": "02:00:00"
+							}
+						}
+					]
+				}
+			}
+		],
+		"parameters": {
+			"source_schema": {
+				"type": "string"
+			},
+			"source_table": {
+				"type": "string"
+			},
+			"sink_root": {
+				"type": "string"
+			},
+			"sink_sub_root": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-12-05T18:14:35Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

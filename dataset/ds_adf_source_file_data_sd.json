@@ -1,0 +1,26 @@
+{
+	"name": "ds_adf_source_file_data_sd",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_adf_learn_sink_sd",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"source_container": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "Binary",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileSystem": {
+					"value": "@dataset().source_container",
+					"type": "Expression"
+				}
+			}
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

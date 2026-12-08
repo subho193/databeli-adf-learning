@@ -1,0 +1,22 @@
+{
+	"name": "data-factory-learning-sd",
+	"properties": {
+		"globalParameters": {
+			"global_email_recipient": {
+				"type": "string",
+				"value": "subhajit.sds3@gmail.com"
+			}
+		},
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "centralindia",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "55094d87-7356-40a8-be48-b858c3b45e9b",
+		"tenantId": "2905c308-e2f1-4841-82f2-2b8a06b550e1"
+	}
+}

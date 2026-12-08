@@ -1,0 +1,45 @@
+{
+	"name": "ds_adf_sink_sd",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_adf_learn_sink_sd",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"root_name_sink": {
+				"type": "string"
+			},
+			"sub_root_name_sink": {
+				"type": "string"
+			},
+			"source_table_name": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "DelimitedText",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": {
+					"value": "@{dataset().source_table_name}/@{concat(dataset().source_table_name,'_',utcNow(),'.txt')}",
+					"type": "Expression"
+				},
+				"folderPath": {
+					"value": "@dataset().sub_root_name_sink",
+					"type": "Expression"
+				},
+				"fileSystem": {
+					"value": "@dataset().root_name_sink",
+					"type": "Expression"
+				}
+			},
+			"columnDelimiter": ",",
+			"escapeChar": "\\",
+			"firstRowAsHeader": true,
+			"quoteChar": "\""
+		},
+		"schema": []
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

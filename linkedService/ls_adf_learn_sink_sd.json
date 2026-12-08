@@ -1,0 +1,11 @@
+{
+	"name": "ls_adf_learn_sink_sd",
+	"type": "Microsoft.DataFactory/factories/linkedservices",
+	"properties": {
+		"annotations": [],
+		"type": "AzureBlobFS",
+		"typeProperties": {
+			"url": "https://saadflearnsd.dfs.core.windows.net/"
+		}
+	}
+}
