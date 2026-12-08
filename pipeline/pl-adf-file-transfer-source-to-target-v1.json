@@ -4,6 +4,7 @@
 		"activities": [
 			{
 				"name": "Source to Target File Transfer",
+				"description": "This pipeline copies data from source to target location",
 				"type": "Copy",
 				"dependsOn": [],
 				"policy": {
