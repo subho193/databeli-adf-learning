@@ -48,6 +48,7 @@
 				"activities": [
 					{
 						"name": "Email Notification",
+						"description": "This pipeline helps send Ingestion Notificaiton Emails",
 						"type": "WebActivity",
 						"dependsOn": [
 							{
@@ -921,6 +922,7 @@
 				"activities": [
 					{
 						"name": "Source to Target File Transfer",
+						"description": "This pipeline copies data from source to target location",
 						"type": "Copy",
 						"dependsOn": [],
 						"policy": {
