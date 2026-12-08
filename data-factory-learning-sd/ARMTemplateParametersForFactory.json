@@ -1,0 +1,30 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "data-factory-learning-sd"
+		},
+		"ls_adf_learn_sd_password": {
+			"value": ""
+		},
+		"ls_adf_learn_sd_properties_typeProperties_server": {
+			"value": "sn-adf-learn-sd.database.windows.net"
+		},
+		"ls_adf_learn_sd_properties_typeProperties_database": {
+			"value": "db-adf-learn-sd"
+		},
+		"ls_adf_learn_sd_properties_typeProperties_userName": {
+			"value": "subhajitd96"
+		},
+		"ls_adf_learn_sink_sd_properties_typeProperties_url": {
+			"value": "https://saadflearnsd.dfs.core.windows.net/"
+		},
+		"tgr-event-source-sink-sd_properties_pl-adf-file-transfer-source-to-target-v1_parameters_trigger_file_name": {
+			"value": "@triggerBody().fileName"
+		},
+		"tgr-event-source-sink-sd_properties_typeProperties_scope": {
+			"value": "/subscriptions/2ac1a8b3-d9ac-44c8-b6e7-71c297c680ce/resourceGroups/rg-sd-adf-learn/providers/Microsoft.Storage/storageAccounts/saadflearnsd"
+		}
+	}
+}

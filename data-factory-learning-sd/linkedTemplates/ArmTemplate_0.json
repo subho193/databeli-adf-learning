@@ -1,0 +1,2049 @@
+{
+	"$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"type": "string",
+			"metadata": "Data Factory name",
+			"defaultValue": "data-factory-learning-sd"
+		},
+		"ls_adf_learn_sd_password": {
+			"type": "secureString",
+			"metadata": "Secure string for 'password' of 'ls_adf_learn_sd'"
+		},
+		"ls_adf_learn_sd_properties_typeProperties_server": {
+			"type": "string",
+			"defaultValue": "sn-adf-learn-sd.database.windows.net"
+		},
+		"ls_adf_learn_sd_properties_typeProperties_database": {
+			"type": "string",
+			"defaultValue": "db-adf-learn-sd"
+		},
+		"ls_adf_learn_sd_properties_typeProperties_userName": {
+			"type": "string",
+			"defaultValue": "subhajitd96"
+		},
+		"ls_adf_learn_sink_sd_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://saadflearnsd.dfs.core.windows.net/"
+		},
+		"tgr-event-source-sink-sd_properties_pl-adf-file-transfer-source-to-target-v1_parameters_trigger_file_name": {
+			"type": "string",
+			"defaultValue": "@triggerBody().fileName"
+		},
+		"tgr-event-source-sink-sd_properties_typeProperties_scope": {
+			"type": "string",
+			"defaultValue": "/subscriptions/2ac1a8b3-d9ac-44c8-b6e7-71c297c680ce/resourceGroups/rg-sd-adf-learn/providers/Microsoft.Storage/storageAccounts/saadflearnsd"
+		}
+	},
+	"variables": {
+		"factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+	},
+	"resources": [
+		{
+			"name": "[concat(parameters('factoryName'), '/pl-adf-conso-E-notification-sd')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Email Notification",
+						"type": "WebActivity",
+						"dependsOn": [
+							{
+								"activity": "Prepare Logic App Body",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"method": "POST",
+							"headers": {
+								"Content-Type": "application/json"
+							},
+							"url": "https://prod-06.centralindia.logic.azure.com:443/workflows/b7562916aa1a486fb461da0d39aa178c/triggers/When_an_HTTP_request_is_received/paths/invoke?api-version=2016-10-01&sp=%2Ftriggers%2FWhen_an_HTTP_request_is_received%2Frun&sv=1.0&sig=L6rGBnKAKJhiiS7XdaAqUXM-NYNpDHPa9Rvmcdv3KTw",
+							"body": {
+								"value": "@variables('Logic_App_Body')",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "Prepare Logic App Body",
+						"description": "",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "Prepare Email Subject",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							},
+							{
+								"activity": "Prepare Email Body",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "Logic_App_Body",
+							"value": {
+								"value": "{\n\"email_recipient\":\"@{pipeline().parameters.email_recipient}\",\n\"email_subject\":\"@{variables('email_subject')}\",\n\"email_body\":\"@{variables('email_body')}\"\n}",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "Prepare Email Subject",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "email_subject",
+							"value": {
+								"value": "Ingestion Completed!",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "Prepare Email Body",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "email_body",
+							"value": {
+								"value": "@concat(\n    'The ingestion process has been completed! Please find the below status for all the tables:',\n    '<br><br>',\n    join(pipeline().parameters.ingested_table_name_and_status, '<br>'),\n    '<br><br>',\n    'Parent Pipeline Run ID: ',\n    pipeline().parameters.parent_pipeline_run_id\n)",
+								"type": "Expression"
+							}
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"email_recipient": {
+						"type": "string"
+					},
+					"ingested_table_name_and_status": {
+						"type": "array"
+					},
+					"parent_pipeline_run_id": {
+						"type": "string"
+					}
+				},
+				"variables": {
+					"Logic_App_Body": {
+						"type": "String"
+					},
+					"logic_app_email_subject": {
+						"type": "String"
+					},
+					"email_subject": {
+						"type": "String"
+					},
+					"email_body": {
+						"type": "String"
+					}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-05T20:10:08Z"
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl-adf-email-notification-sd')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Email Notification",
+						"type": "WebActivity",
+						"dependsOn": [
+							{
+								"activity": "Prepare Logic App Body",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"method": "POST",
+							"headers": {
+								"Content-Type": "application/json"
+							},
+							"url": "https://prod-06.centralindia.logic.azure.com:443/workflows/b7562916aa1a486fb461da0d39aa178c/triggers/When_an_HTTP_request_is_received/paths/invoke?api-version=2016-10-01&sp=%2Ftriggers%2FWhen_an_HTTP_request_is_received%2Frun&sv=1.0&sig=L6rGBnKAKJhiiS7XdaAqUXM-NYNpDHPa9Rvmcdv3KTw",
+							"body": {
+								"value": "@variables('Logic_App_Body')",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "Prepare Logic App Body",
+						"description": "",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "Prepare Email Subject",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							},
+							{
+								"activity": "Prepare Email Body",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "Logic_App_Body",
+							"value": {
+								"value": "{\n\"email_recipient\":\"@{pipeline().parameters.email_recipient}\",\n\"email_subject\":\"@{variables('email_subject')}\",\n\"ingestion_status\": \"@{pipeline().parameters.status}\",\n\"email_body\":\"@{variables('email_body')}\"\n}",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "Prepare Email Subject",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "email_subject",
+							"value": {
+								"value": "@{pipeline().parameters.ingested_table_name} - @{pipeline().parameters.status}",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "Prepare Email Body",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "email_body",
+							"value": {
+								"value": "The ingestion of table: @{pipeline().parameters.ingested_table_name} has been completed. The status is: @{pipeline().parameters.status}!",
+								"type": "Expression"
+							}
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"ingested_table_name": {
+						"type": "string"
+					},
+					"status": {
+						"type": "string"
+					},
+					"email_recipient": {
+						"type": "string"
+					}
+				},
+				"variables": {
+					"Logic_App_Body": {
+						"type": "String"
+					},
+					"logic_app_email_subject": {
+						"type": "String"
+					},
+					"email_subject": {
+						"type": "String"
+					},
+					"email_body": {
+						"type": "String"
+					}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-03T13:11:54Z"
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_adf_learn_sd')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureSqlDatabase",
+				"typeProperties": {
+					"server": "[parameters('ls_adf_learn_sd_properties_typeProperties_server')]",
+					"database": "[parameters('ls_adf_learn_sd_properties_typeProperties_database')]",
+					"encrypt": "mandatory",
+					"trustServerCertificate": false,
+					"authenticationType": "SQL",
+					"userName": "[parameters('ls_adf_learn_sd_properties_typeProperties_userName')]",
+					"password": {
+						"type": "SecureString",
+						"value": "[parameters('ls_adf_learn_sd_password')]"
+					}
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_adf_learn_sink_sd')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureBlobFS",
+				"typeProperties": {
+					"url": "[parameters('ls_adf_learn_sink_sd_properties_typeProperties_url')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adf_customer_sink_sd')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adf_learn_sink_sd",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": "output",
+						"fileSystem": "pipelineoutput"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sink_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adf_customer_source_sd')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adf_learn_sd",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "CustomerID",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "CustomerName",
+						"type": "varchar"
+					},
+					{
+						"name": "Region",
+						"type": "varchar"
+					},
+					{
+						"name": "Email",
+						"type": "varchar"
+					},
+					{
+						"name": "ModifiedDate",
+						"type": "datetime2",
+						"scale": 7
+					}
+				],
+				"typeProperties": {
+					"schema": "dbo",
+					"table": "Customers"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adf_sink_sd')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adf_learn_sink_sd",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"root_name_sink": {
+						"type": "string"
+					},
+					"sub_root_name_sink": {
+						"type": "string"
+					},
+					"source_table_name": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@{dataset().source_table_name}/@{concat(dataset().source_table_name,'_',utcNow(),'.txt')}",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@dataset().sub_root_name_sink",
+							"type": "Expression"
+						},
+						"fileSystem": {
+							"value": "@dataset().root_name_sink",
+							"type": "Expression"
+						}
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sink_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adf_source_file_data_sd')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adf_learn_sink_sd",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"source_container": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileSystem": {
+							"value": "@dataset().source_container",
+							"type": "Expression"
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sink_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adf_source_folder_metadata_sd')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adf_learn_sink_sd",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"source_container_name": {
+						"type": "string"
+					},
+					"source_folder_name": {
+						"type": "string"
+					},
+					"source_file_name": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().source_file_name",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@dataset().source_folder_name",
+							"type": "Expression"
+						},
+						"fileSystem": {
+							"value": "@dataset().source_container_name",
+							"type": "Expression"
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sink_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adf_source_sd')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adf_learn_sd",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"schema_name_source": {
+						"type": "string"
+					},
+					"table_name_source": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "CustomerID",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "CustomerName",
+						"type": "varchar"
+					},
+					{
+						"name": "Region",
+						"type": "varchar"
+					},
+					{
+						"name": "Email",
+						"type": "varchar"
+					},
+					{
+						"name": "ModifiedDate",
+						"type": "datetime2",
+						"scale": 7
+					}
+				],
+				"typeProperties": {
+					"schema": {
+						"value": "@dataset().schema_name_source",
+						"type": "Expression"
+					},
+					"table": {
+						"value": "@dataset().table_name_source",
+						"type": "Expression"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adf_target_file_data_sd')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adf_learn_sink_sd",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"target_container_name": {
+						"type": "string"
+					},
+					"target_folder_name": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": {
+							"value": "@dataset().target_folder_name",
+							"type": "Expression"
+						},
+						"fileSystem": {
+							"value": "@dataset().target_container_name",
+							"type": "Expression"
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sink_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl-adf-file-transfer-source-to-target-v0')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Get List of File Names",
+						"type": "GetMetadata",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"dataset": {
+								"referenceName": "ds_adf_source_folder_metadata_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"source_container_name": "single-file-source",
+									"source_folder_name": "single-source-folder",
+									"source_file_name": "*"
+								}
+							},
+							"fieldList": [
+								"childItems"
+							],
+							"storeSettings": {
+								"type": "AzureBlobFSReadSettings",
+								"recursive": true,
+								"enablePartitionDiscovery": false
+							},
+							"formatSettings": {
+								"type": "BinaryReadSettings"
+							}
+						}
+					},
+					{
+						"name": "Check Each File Details",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "Get List of File Names",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('Get List of File Names').output.childItems",
+								"type": "Expression"
+							},
+							"activities": [
+								{
+									"name": "Checking File Size",
+									"type": "GetMetadata",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"dataset": {
+											"referenceName": "ds_adf_source_folder_metadata_sd",
+											"type": "DatasetReference",
+											"parameters": {
+												"source_container_name": "single-file-source",
+												"source_folder_name": "single-source-folder",
+												"source_file_name": {
+													"value": "@item().name",
+													"type": "Expression"
+												}
+											}
+										},
+										"fieldList": [
+											"itemName",
+											"size"
+										],
+										"storeSettings": {
+											"type": "AzureBlobFSReadSettings",
+											"recursive": true,
+											"enablePartitionDiscovery": false
+										},
+										"formatSettings": {
+											"type": "BinaryReadSettings"
+										}
+									}
+								}
+							]
+						}
+					},
+					{
+						"name": "Source to Target File Transfer",
+						"type": "Copy",
+						"state": "Inactive",
+						"onInactiveMarkAs": "Succeeded",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "BinarySource",
+								"storeSettings": {
+									"type": "AzureBlobFSReadSettings",
+									"recursive": true,
+									"wildcardFolderPath": "source-folder",
+									"wildcardFileName": "ab*.txt",
+									"deleteFilesAfterCompletion": false
+								},
+								"formatSettings": {
+									"type": "BinaryReadSettings"
+								}
+							},
+							"sink": {
+								"type": "BinarySink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								}
+							},
+							"enableStaging": false
+						},
+						"inputs": [
+							{
+								"referenceName": "ds_adf_source_file_data_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"source_container": "source-system"
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "ds_adf_target_file_data_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"target_container_name": "target-system",
+									"target_folder_name": "target-folder"
+								}
+							}
+						]
+					},
+					{
+						"name": "Filtering Correct Files",
+						"type": "Filter",
+						"dependsOn": [
+							{
+								"activity": "Wait for 5 Second",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('Get List of File Names').output.childItems",
+								"type": "Expression"
+							},
+							"condition": {
+								"value": "@startswith(item().name,'c')",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "Wait for 5 Second",
+						"type": "Wait",
+						"dependsOn": [
+							{
+								"activity": "Get List of File Names",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"waitTimeInSeconds": 5
+						}
+					},
+					{
+						"name": "Delete Filtered Files",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "Filtering Correct Files",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('Filtering Correct Files').output.value",
+								"type": "Expression"
+							},
+							"activities": [
+								{
+									"name": "Delete Files",
+									"type": "Delete",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"dataset": {
+											"referenceName": "ds_adf_source_folder_metadata_sd",
+											"type": "DatasetReference",
+											"parameters": {
+												"source_container_name": "single-file-source",
+												"source_folder_name": "single-source-folder",
+												"source_file_name": {
+													"value": "@item().name",
+													"type": "Expression"
+												}
+											}
+										},
+										"logStorageSettings": {
+											"linkedServiceName": {
+												"referenceName": "ls_adf_learn_sink_sd",
+												"type": "LinkedServiceReference"
+											},
+											"path": "pipeline-log-container/logged-folder"
+										},
+										"enableLogging": true,
+										"storeSettings": {
+											"type": "AzureBlobFSReadSettings",
+											"recursive": true,
+											"enablePartitionDiscovery": false
+										}
+									}
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"variables": {
+					"file_names": {
+						"type": "Array"
+					}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-08T03:51:07Z"
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_adf_source_folder_metadata_sd')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adf_source_file_data_sd')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adf_target_file_data_sd')]",
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sink_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl-adf-file-transfer-source-to-target-v1')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Source to Target File Transfer",
+						"type": "Copy",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "BinarySource",
+								"storeSettings": {
+									"type": "AzureBlobFSReadSettings",
+									"recursive": true,
+									"wildcardFolderPath": "source-folder",
+									"wildcardFileName": {
+										"value": "@pipeline().parameters.trigger_file_name",
+										"type": "Expression"
+									},
+									"deleteFilesAfterCompletion": false
+								},
+								"formatSettings": {
+									"type": "BinaryReadSettings"
+								}
+							},
+							"sink": {
+								"type": "BinarySink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								}
+							},
+							"enableStaging": false
+						},
+						"inputs": [
+							{
+								"referenceName": "ds_adf_source_file_data_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"source_container": "source-system"
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "ds_adf_target_file_data_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"target_container_name": "target-system",
+									"target_folder_name": "target-folder"
+								}
+							}
+						]
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"trigger_file_name": {
+						"type": "string"
+					}
+				},
+				"variables": {
+					"file_names": {
+						"type": "Array"
+					}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-08T05:57:39Z"
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_adf_source_file_data_sd')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adf_target_file_data_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl-adf-read-sd')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Read_Data_Pipeline",
+						"type": "Lookup",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"queryTimeout": "02:00:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_adf_source_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"schema_name_source": "dbo",
+									"table_name_source": "Products"
+								}
+							},
+							"firstRowOnly": true
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-03T07:56:24Z"
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_adf_source_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_adf_copy_sd_v0')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Success Email Notification",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "Pipeline Process Criteria Check",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl-adf-email-notification-sd",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"ingested_table_name": {
+									"value": "@pipeline().parameters.source_table",
+									"type": "Expression"
+								},
+								"status": "Successful",
+								"email_recipient": {
+									"value": "@pipeline().globalParameters.global_email_recipient",
+									"type": "Expression"
+								}
+							}
+						}
+					},
+					{
+						"name": "Failed Email Notification",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "Pipeline Process Criteria Check",
+								"dependencyConditions": [
+									"Failed"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl-adf-email-notification-sd",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"ingested_table_name": {
+									"value": "@pipeline().parameters.source_table",
+									"type": "Expression"
+								},
+								"status": "Failed",
+								"email_recipient": {
+									"value": "@pipeline().globalParameters.global_email_recipient",
+									"type": "Expression"
+								}
+							}
+						}
+					},
+					{
+						"name": "Read Watermark Value",
+						"type": "Lookup",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderQuery": {
+									"value": "select watermark_value from metadata.table_watermarks\nwhere table_name='@{toLower(pipeline().parameters.source_table)}';",
+									"type": "Expression"
+								},
+								"queryTimeout": "02:00:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_adf_source_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"schema_name_source": "dbo",
+									"table_name_source": "any_name"
+								}
+							}
+						}
+					},
+					{
+						"name": "Checking Delta Record Count",
+						"type": "Lookup",
+						"dependsOn": [
+							{
+								"activity": "Read Watermark Value",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderQuery": {
+									"value": "select count(*) as count from @{pipeline().parameters.source_schema}.@{pipeline().parameters.source_table} where ModifiedDate > '@{activity('Read Watermark Value').output.firstRow.watermark_value}'",
+									"type": "Expression"
+								},
+								"queryTimeout": "02:00:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_adf_source_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"schema_name_source": "any_schema_name",
+									"table_name_source": "any_table_name"
+								}
+							}
+						}
+					},
+					{
+						"name": "Pipeline Process Criteria Check",
+						"type": "IfCondition",
+						"dependsOn": [
+							{
+								"activity": "Checking Delta Record Count",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"expression": {
+								"value": "@greater(activity('Checking Delta Record Count').output.firstRow.count,0)",
+								"type": "Expression"
+							},
+							"ifTrueActivities": [
+								{
+									"name": "Data_Ingestion_Pipeline",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "AzureSqlSource",
+											"sqlReaderQuery": {
+												"value": "select *\nfrom @{pipeline().parameters.source_schema}.@{toLower(pipeline().parameters.source_table)}\nwhere ModifiedDate > '@{activity('Read Watermark Value').output.firstRow.watermark_value}'",
+												"type": "Expression"
+											},
+											"queryTimeout": "02:00:00",
+											"partitionOption": "None"
+										},
+										"sink": {
+											"type": "DelimitedTextSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "DelimitedTextWriteSettings",
+												"quoteAllText": true,
+												"fileExtension": ".txt"
+											}
+										},
+										"enableStaging": false,
+										"translator": {
+											"type": "TabularTranslator",
+											"typeConversion": true,
+											"typeConversionSettings": {
+												"allowDataTruncation": true,
+												"treatBooleanAsNumber": false
+											}
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "ds_adf_source_sd",
+											"type": "DatasetReference",
+											"parameters": {
+												"schema_name_source": {
+													"value": "@pipeline().parameters.source_schema",
+													"type": "Expression"
+												},
+												"table_name_source": {
+													"value": "@pipeline().parameters.source_table",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "ds_adf_sink_sd",
+											"type": "DatasetReference",
+											"parameters": {
+												"root_name_sink": {
+													"value": "@pipeline().parameters.sink_root",
+													"type": "Expression"
+												},
+												"sub_root_name_sink": {
+													"value": "@pipeline().parameters.sink_sub_root",
+													"type": "Expression"
+												},
+												"source_table_name": {
+													"value": "@pipeline().parameters.source_table",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								},
+								{
+									"name": "Update Watermark Table on Success",
+									"type": "Script",
+									"dependsOn": [
+										{
+											"activity": "Data_Ingestion_Pipeline",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"linkedServiceName": {
+										"referenceName": "ls_adf_learn_sd",
+										"type": "LinkedServiceReference"
+									},
+									"typeProperties": {
+										"scripts": [
+											{
+												"type": "Query",
+												"text": {
+													"value": "update metadata.table_watermarks\nset watermark_value = SYSUTCDATETIME()\nwhere table_name = '@{pipeline().parameters.source_table}';",
+													"type": "Expression"
+												}
+											}
+										],
+										"scriptBlockExecutionTimeout": "02:00:00"
+									}
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"source_schema": {
+						"type": "string"
+					},
+					"source_table": {
+						"type": "string"
+					},
+					"sink_root": {
+						"type": "string"
+					},
+					"sink_sub_root": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-05T18:11:57Z"
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl-adf-email-notification-sd')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adf_source_sd')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adf_sink_sd')]",
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_adf_copy_sd_v1')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Success Email Notification",
+						"type": "ExecutePipeline",
+						"state": "Inactive",
+						"onInactiveMarkAs": "Succeeded",
+						"dependsOn": [
+							{
+								"activity": "Pipeline Process Criteria Check",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl-adf-email-notification-sd",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"ingested_table_name": {
+									"value": "@pipeline().parameters.source_table",
+									"type": "Expression"
+								},
+								"status": "Successful",
+								"email_recipient": {
+									"value": "@pipeline().globalParameters.global_email_recipient",
+									"type": "Expression"
+								}
+							}
+						}
+					},
+					{
+						"name": "Failed Email Notification",
+						"type": "ExecutePipeline",
+						"state": "Inactive",
+						"onInactiveMarkAs": "Succeeded",
+						"dependsOn": [
+							{
+								"activity": "Pipeline Process Criteria Check",
+								"dependencyConditions": [
+									"Failed"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl-adf-email-notification-sd",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"ingested_table_name": {
+									"value": "@pipeline().parameters.source_table",
+									"type": "Expression"
+								},
+								"status": "Failed",
+								"email_recipient": {
+									"value": "@pipeline().globalParameters.global_email_recipient",
+									"type": "Expression"
+								}
+							}
+						}
+					},
+					{
+						"name": "Read Watermark Value",
+						"type": "Lookup",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderQuery": {
+									"value": "select watermark_value from metadata.table_watermarks\nwhere table_name='@{toLower(pipeline().parameters.source_table)}';",
+									"type": "Expression"
+								},
+								"queryTimeout": "02:00:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_adf_source_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"schema_name_source": "dbo",
+									"table_name_source": "any_name"
+								}
+							}
+						}
+					},
+					{
+						"name": "Checking Delta Record Count",
+						"type": "Lookup",
+						"dependsOn": [
+							{
+								"activity": "Read Watermark Value",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderQuery": {
+									"value": "select count(*) as count from @{pipeline().parameters.source_schema}.@{pipeline().parameters.source_table} where ModifiedDate > '@{activity('Read Watermark Value').output.firstRow.watermark_value}'",
+									"type": "Expression"
+								},
+								"queryTimeout": "02:00:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_adf_source_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"schema_name_source": "any_schema_name",
+									"table_name_source": "any_table_name"
+								}
+							}
+						}
+					},
+					{
+						"name": "Pipeline Process Criteria Check",
+						"type": "IfCondition",
+						"dependsOn": [
+							{
+								"activity": "Checking Delta Record Count",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"expression": {
+								"value": "@greater(activity('Checking Delta Record Count').output.firstRow.count,0)",
+								"type": "Expression"
+							},
+							"ifTrueActivities": [
+								{
+									"name": "Data_Ingestion_Pipeline",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "AzureSqlSource",
+											"sqlReaderQuery": {
+												"value": "select *\nfrom @{pipeline().parameters.source_schema}.@{toLower(pipeline().parameters.source_table)}\nwhere ModifiedDate > '@{activity('Read Watermark Value').output.firstRow.watermark_value}'",
+												"type": "Expression"
+											},
+											"queryTimeout": "02:00:00",
+											"partitionOption": "None"
+										},
+										"sink": {
+											"type": "DelimitedTextSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "DelimitedTextWriteSettings",
+												"quoteAllText": true,
+												"fileExtension": ".txt"
+											}
+										},
+										"enableStaging": false,
+										"translator": {
+											"type": "TabularTranslator",
+											"typeConversion": true,
+											"typeConversionSettings": {
+												"allowDataTruncation": true,
+												"treatBooleanAsNumber": false
+											}
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "ds_adf_source_sd",
+											"type": "DatasetReference",
+											"parameters": {
+												"schema_name_source": {
+													"value": "@pipeline().parameters.source_schema",
+													"type": "Expression"
+												},
+												"table_name_source": {
+													"value": "@pipeline().parameters.source_table",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "ds_adf_sink_sd",
+											"type": "DatasetReference",
+											"parameters": {
+												"root_name_sink": {
+													"value": "@pipeline().parameters.sink_root",
+													"type": "Expression"
+												},
+												"sub_root_name_sink": {
+													"value": "@pipeline().parameters.sink_sub_root",
+													"type": "Expression"
+												},
+												"source_table_name": {
+													"value": "@pipeline().parameters.source_table",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								},
+								{
+									"name": "Update Watermark Table on Success",
+									"type": "Script",
+									"dependsOn": [
+										{
+											"activity": "Data_Ingestion_Pipeline",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"linkedServiceName": {
+										"referenceName": "ls_adf_learn_sd",
+										"type": "LinkedServiceReference"
+									},
+									"typeProperties": {
+										"scripts": [
+											{
+												"type": "Query",
+												"text": {
+													"value": "update metadata.table_watermarks\nset watermark_value = SYSUTCDATETIME()\nwhere table_name = '@{pipeline().parameters.source_table}';",
+													"type": "Expression"
+												}
+											}
+										],
+										"scriptBlockExecutionTimeout": "02:00:00"
+									}
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"source_schema": {
+						"type": "string"
+					},
+					"source_table": {
+						"type": "string"
+					},
+					"sink_root": {
+						"type": "string"
+					},
+					"sink_sub_root": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-05T18:14:35Z"
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl-adf-email-notification-sd')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adf_source_sd')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adf_sink_sd')]",
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl-adf-foreach-table-sd-v0')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Execute Same Pipeline ForEach Table",
+						"description": "This Pipeline helps us to execute the same pipeline for multiple tables;",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "Input Parameters",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('Input Parameters').output.value",
+								"type": "Expression"
+							},
+							"isSequential": false,
+							"activities": [
+								{
+									"name": "Execute Data Ingestion Pipeline",
+									"type": "ExecutePipeline",
+									"dependsOn": [],
+									"policy": {
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"pipeline": {
+											"referenceName": "pl_adf_copy_sd_v0",
+											"type": "PipelineReference"
+										},
+										"waitOnCompletion": true,
+										"parameters": {
+											"source_schema": {
+												"value": "@item().table_schema",
+												"type": "Expression"
+											},
+											"source_table": {
+												"value": "@item().table_name\n\t\t",
+												"type": "Expression"
+											},
+											"sink_root": {
+												"value": "@item().sink_root\r\n",
+												"type": "Expression"
+											},
+											"sink_sub_root": {
+												"value": "@item().sink_sub_root",
+												"type": "Expression"
+											}
+										}
+									}
+								}
+							]
+						}
+					},
+					{
+						"name": "Input Parameters",
+						"type": "Lookup",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderQuery": "select table_name,table_schema,sink_root,sink_sub_root from metadata.table_metadata;",
+								"queryTimeout": "02:00:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_adf_source_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"schema_name_source": "any_schema",
+									"table_name_source": "any_table"
+								}
+							},
+							"firstRowOnly": false
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-05T18:14:35Z"
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_adf_source_sd')]",
+				"[concat(variables('factoryId'), '/pipelines/pl_adf_copy_sd_v0')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl-adf-foreach-table-sd-v1')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Execute Same Pipeline ForEach Table",
+						"description": "This Pipeline helps us to execute the same pipeline for multiple tables;",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "Input Parameters",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('Input Parameters').output.value",
+								"type": "Expression"
+							},
+							"isSequential": false,
+							"activities": [
+								{
+									"name": "Execute Data Ingestion Pipeline",
+									"type": "ExecutePipeline",
+									"dependsOn": [],
+									"policy": {
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"pipeline": {
+											"referenceName": "pl_adf_copy_sd_v1",
+											"type": "PipelineReference"
+										},
+										"waitOnCompletion": true,
+										"parameters": {
+											"source_schema": {
+												"value": "@item().table_schema",
+												"type": "Expression"
+											},
+											"source_table": {
+												"value": "@item().table_name\n\t\t",
+												"type": "Expression"
+											},
+											"sink_root": {
+												"value": "@item().sink_root\r\n",
+												"type": "Expression"
+											},
+											"sink_sub_root": {
+												"value": "@item().sink_sub_root",
+												"type": "Expression"
+											}
+										}
+									}
+								},
+								{
+									"name": "Success Table Consolidator",
+									"type": "AppendVariable",
+									"dependsOn": [
+										{
+											"activity": "Execute Data Ingestion Pipeline",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"userProperties": [],
+									"typeProperties": {
+										"variableName": "Ingested_Table_Name_Status",
+										"value": {
+											"value": "@concat(item().table_name,'Table -','Ingestion Successful!!!')",
+											"type": "Expression"
+										}
+									}
+								},
+								{
+									"name": "Failed Table Consolidator",
+									"type": "AppendVariable",
+									"dependsOn": [
+										{
+											"activity": "Execute Data Ingestion Pipeline",
+											"dependencyConditions": [
+												"Failed"
+											]
+										}
+									],
+									"userProperties": [],
+									"typeProperties": {
+										"variableName": "Ingested_Table_Name_Status",
+										"value": {
+											"value": "@concat(item().table_name,'Table -','Ingestion Failed!!!')",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						}
+					},
+					{
+						"name": "Input Parameters",
+						"type": "Lookup",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderQuery": "select table_name,table_schema,sink_root,sink_sub_root from metadata.table_metadata;",
+								"queryTimeout": "02:00:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_adf_source_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"schema_name_source": "any_schema",
+									"table_name_source": "any_table"
+								}
+							},
+							"firstRowOnly": false
+						}
+					},
+					{
+						"name": "Send Consolidated Email",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "Execute Same Pipeline ForEach Table",
+								"dependencyConditions": [
+									"Completed"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl-adf-conso-E-notification-sd",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"email_recipient": {
+									"value": "@pipeline().globalParameters.global_email_recipient",
+									"type": "Expression"
+								},
+								"ingested_table_name_and_status": {
+									"value": "@variables('Ingested_Table_Name_Status')",
+									"type": "Expression"
+								},
+								"parent_pipeline_run_id": {
+									"value": "@pipeline().RunId",
+									"type": "Expression"
+								}
+							}
+						}
+					},
+					{
+						"name": "Pipeline Failure",
+						"type": "Fail",
+						"dependsOn": [
+							{
+								"activity": "Execute Same Pipeline ForEach Table",
+								"dependencyConditions": [
+									"Failed"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"message": "Internal Error - This Pipeline has failed due to previous activity",
+							"errorCode": "500"
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"variables": {
+					"table_ingestion_status": {
+						"type": "Array"
+					},
+					"Ingested_Table_Name_Status": {
+						"type": "Array"
+					}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-07T08:12:05Z"
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_adf_source_sd')]",
+				"[concat(variables('factoryId'), '/pipelines/pl-adf-conso-E-notification-sd')]",
+				"[concat(variables('factoryId'), '/pipelines/pl_adf_copy_sd_v1')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/tgr-event-source-sink-sd')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"runtimeState": "Started",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "pl-adf-file-transfer-source-to-target-v1",
+							"type": "PipelineReference"
+						},
+						"parameters": {
+							"trigger_file_name": "[parameters('tgr-event-source-sink-sd_properties_pl-adf-file-transfer-source-to-target-v1_parameters_trigger_file_name')]"
+						}
+					}
+				],
+				"type": "BlobEventsTrigger",
+				"typeProperties": {
+					"blobPathBeginsWith": "/source-system/blobs/source-folder",
+					"blobPathEndsWith": ".txt",
+					"ignoreEmptyBlobs": true,
+					"scope": "[parameters('tgr-event-source-sink-sd_properties_typeProperties_scope')]",
+					"events": [
+						"Microsoft.Storage.BlobCreated"
+					]
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl-adf-file-transfer-source-to-target-v1')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/tgr-scheduled-source-sink-sd')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"runtimeState": "Started",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "pl-adf-file-transfer-source-to-target-v1",
+							"type": "PipelineReference"
+						},
+						"parameters": {}
+					}
+				],
+				"type": "ScheduleTrigger",
+				"typeProperties": {
+					"recurrence": {
+						"frequency": "Minute",
+						"interval": 15,
+						"startTime": "2026-12-08T08:57:00",
+						"endTime": "2026-12-09T03:57:00",
+						"timeZone": "India Standard Time"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl-adf-file-transfer-source-to-target-v1')]"
+			]
+		}
+	]
+}

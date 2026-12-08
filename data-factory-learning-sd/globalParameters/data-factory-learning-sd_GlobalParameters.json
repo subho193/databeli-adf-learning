@@ -1,0 +1,6 @@
+{
+	"global_email_recipient": {
+		"type": "string",
+		"value": "subhajit.sds3@gmail.com"
+	}
+}
