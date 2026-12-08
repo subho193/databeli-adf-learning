@@ -48,7 +48,7 @@
 				"activities": [
 					{
 						"name": "Email Notification",
-						"description": "This pipeline helps send Ingestion Notificaiton Emails",
+						"description": "All the description has been removed!",
 						"type": "WebActivity",
 						"dependsOn": [
 							{
