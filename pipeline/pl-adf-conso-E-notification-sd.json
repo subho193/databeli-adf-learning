@@ -4,7 +4,7 @@
 		"activities": [
 			{
 				"name": "Email Notification",
-				"description": "This pipeline helps send Ingestion Notificaiton Emails",
+				"description": "This pipeline helps send Ingestion Notificaiton Emails! This is my second push to GitHub!",
 				"type": "WebActivity",
 				"dependsOn": [
 					{
