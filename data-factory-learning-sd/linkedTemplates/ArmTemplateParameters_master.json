@@ -5,9 +5,6 @@
 		"factoryName": {
 			"value": "data-factory-learning-sd"
 		},
-		"ls_adf_learn_sd_password": {
-			"value": ""
-		},
 		"ls_adf_learn_sd_properties_typeProperties_server": {
 			"value": "sn-adf-learn-sd.database.windows.net"
 		},
@@ -25,6 +22,9 @@
 		},
 		"tgr-event-source-sink-sd_properties_typeProperties_scope": {
 			"value": "/subscriptions/2ac1a8b3-d9ac-44c8-b6e7-71c297c680ce/resourceGroups/rg-sd-adf-learn/providers/Microsoft.Storage/storageAccounts/saadflearnsd"
+		},
+		"ls_adf_learn_key_vault_properties_typeProperties_baseUrl": {
+			"value": "https://kv-adf-learn-sd.vault.azure.net/"
 		},
 		"containerUri": {
 			"value": ""

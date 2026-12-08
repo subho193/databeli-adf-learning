@@ -7,9 +7,13 @@
 			"metadata": "Data Factory name",
 			"defaultValue": "data-factory-learning-sd"
 		},
-		"ls_adf_learn_sd_password": {
-			"type": "secureString",
-			"metadata": "Secure string for 'password' of 'ls_adf_learn_sd'"
+		"ls_adf_learn_sink_sd_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://saadflearnsd.dfs.core.windows.net/"
+		},
+		"ls_adf_learn_key_vault_properties_typeProperties_baseUrl": {
+			"type": "string",
+			"defaultValue": "https://kv-adf-learn-sd.vault.azure.net/"
 		},
 		"ls_adf_learn_sd_properties_typeProperties_server": {
 			"type": "string",
@@ -22,10 +26,6 @@
 		"ls_adf_learn_sd_properties_typeProperties_userName": {
 			"type": "string",
 			"defaultValue": "subhajitd96"
-		},
-		"ls_adf_learn_sink_sd_properties_typeProperties_url": {
-			"type": "string",
-			"defaultValue": "https://saadflearnsd.dfs.core.windows.net/"
 		},
 		"tgr-event-source-sink-sd_properties_pl-adf-file-transfer-source-to-target-v1_parameters_trigger_file_name": {
 			"type": "string",
@@ -314,28 +314,6 @@
 			"dependsOn": []
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/ls_adf_learn_sd')]",
-			"type": "Microsoft.DataFactory/factories/linkedServices",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"annotations": [],
-				"type": "AzureSqlDatabase",
-				"typeProperties": {
-					"server": "[parameters('ls_adf_learn_sd_properties_typeProperties_server')]",
-					"database": "[parameters('ls_adf_learn_sd_properties_typeProperties_database')]",
-					"encrypt": "mandatory",
-					"trustServerCertificate": false,
-					"authenticationType": "SQL",
-					"userName": "[parameters('ls_adf_learn_sd_properties_typeProperties_userName')]",
-					"password": {
-						"type": "SecureString",
-						"value": "[parameters('ls_adf_learn_sd_password')]"
-					}
-				}
-			},
-			"dependsOn": []
-		},
-		{
 			"name": "[concat(parameters('factoryName'), '/ls_adf_learn_sink_sd')]",
 			"type": "Microsoft.DataFactory/factories/linkedServices",
 			"apiVersion": "2018-06-01",
@@ -344,6 +322,19 @@
 				"type": "AzureBlobFS",
 				"typeProperties": {
 					"url": "[parameters('ls_adf_learn_sink_sd_properties_typeProperties_url')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_adf_learn_key_vault')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureKeyVault",
+				"typeProperties": {
+					"baseUrl": "[parameters('ls_adf_learn_key_vault_properties_typeProperties_baseUrl')]"
 				}
 			},
 			"dependsOn": []
@@ -374,50 +365,6 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sink_sd')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_adf_customer_source_sd')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_adf_learn_sd",
-					"type": "LinkedServiceReference"
-				},
-				"annotations": [],
-				"type": "AzureSqlTable",
-				"schema": [
-					{
-						"name": "CustomerID",
-						"type": "int",
-						"precision": 10
-					},
-					{
-						"name": "CustomerName",
-						"type": "varchar"
-					},
-					{
-						"name": "Region",
-						"type": "varchar"
-					},
-					{
-						"name": "Email",
-						"type": "varchar"
-					},
-					{
-						"name": "ModifiedDate",
-						"type": "datetime2",
-						"scale": 7
-					}
-				],
-				"typeProperties": {
-					"schema": "dbo",
-					"table": "Customers"
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sd')]"
 			]
 		},
 		{
@@ -544,64 +491,6 @@
 			]
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/ds_adf_source_sd')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_adf_learn_sd",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"schema_name_source": {
-						"type": "string"
-					},
-					"table_name_source": {
-						"type": "string"
-					}
-				},
-				"annotations": [],
-				"type": "AzureSqlTable",
-				"schema": [
-					{
-						"name": "CustomerID",
-						"type": "int",
-						"precision": 10
-					},
-					{
-						"name": "CustomerName",
-						"type": "varchar"
-					},
-					{
-						"name": "Region",
-						"type": "varchar"
-					},
-					{
-						"name": "Email",
-						"type": "varchar"
-					},
-					{
-						"name": "ModifiedDate",
-						"type": "datetime2",
-						"scale": 7
-					}
-				],
-				"typeProperties": {
-					"schema": {
-						"value": "@dataset().schema_name_source",
-						"type": "Expression"
-					},
-					"table": {
-						"value": "@dataset().table_name_source",
-						"type": "Expression"
-					}
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sd')]"
-			]
-		},
-		{
 			"name": "[concat(parameters('factoryName'), '/ds_adf_target_file_data_sd')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -636,6 +525,34 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sink_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_adf_learn_sd')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureSqlDatabase",
+				"typeProperties": {
+					"server": "[parameters('ls_adf_learn_sd_properties_typeProperties_server')]",
+					"database": "[parameters('ls_adf_learn_sd_properties_typeProperties_database')]",
+					"encrypt": "mandatory",
+					"trustServerCertificate": false,
+					"authenticationType": "SQL",
+					"userName": "[parameters('ls_adf_learn_sd_properties_typeProperties_userName')]",
+					"password": {
+						"type": "AzureKeyVaultSecret",
+						"store": {
+							"referenceName": "ls_adf_learn_key_vault",
+							"type": "LinkedServiceReference"
+						},
+						"secretName": "sql-server-password"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_key_vault')]"
 			]
 		},
 		{
@@ -998,6 +915,108 @@
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/datasets/ds_adf_source_file_data_sd')]",
 				"[concat(variables('factoryId'), '/datasets/ds_adf_target_file_data_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adf_customer_source_sd')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adf_learn_sd",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "CustomerID",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "CustomerName",
+						"type": "varchar"
+					},
+					{
+						"name": "Region",
+						"type": "varchar"
+					},
+					{
+						"name": "Email",
+						"type": "varchar"
+					},
+					{
+						"name": "ModifiedDate",
+						"type": "datetime2",
+						"scale": 7
+					}
+				],
+				"typeProperties": {
+					"schema": "dbo",
+					"table": "Customers"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sd')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adf_source_sd')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adf_learn_sd",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"schema_name_source": {
+						"type": "string"
+					},
+					"table_name_source": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "CustomerID",
+						"type": "int",
+						"precision": 10
+					},
+					{
+						"name": "CustomerName",
+						"type": "varchar"
+					},
+					{
+						"name": "Region",
+						"type": "varchar"
+					},
+					{
+						"name": "Email",
+						"type": "varchar"
+					},
+					{
+						"name": "ModifiedDate",
+						"type": "datetime2",
+						"scale": 7
+					}
+				],
+				"typeProperties": {
+					"schema": {
+						"value": "@dataset().schema_name_source",
+						"type": "Expression"
+					},
+					"table": {
+						"value": "@dataset().table_name_source",
+						"type": "Expression"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adf_learn_sd')]"
 			]
 		},
 		{
@@ -1671,6 +1690,70 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/tgr-event-source-sink-sd')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"runtimeState": "Started",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "pl-adf-file-transfer-source-to-target-v1",
+							"type": "PipelineReference"
+						},
+						"parameters": {
+							"trigger_file_name": "[parameters('tgr-event-source-sink-sd_properties_pl-adf-file-transfer-source-to-target-v1_parameters_trigger_file_name')]"
+						}
+					}
+				],
+				"type": "BlobEventsTrigger",
+				"typeProperties": {
+					"blobPathBeginsWith": "/source-system/blobs/source-folder",
+					"blobPathEndsWith": ".txt",
+					"ignoreEmptyBlobs": true,
+					"scope": "[parameters('tgr-event-source-sink-sd_properties_typeProperties_scope')]",
+					"events": [
+						"Microsoft.Storage.BlobCreated"
+					]
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl-adf-file-transfer-source-to-target-v1')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/tgr-scheduled-source-sink-sd')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"runtimeState": "Started",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "pl-adf-file-transfer-source-to-target-v1",
+							"type": "PipelineReference"
+						},
+						"parameters": {}
+					}
+				],
+				"type": "ScheduleTrigger",
+				"typeProperties": {
+					"recurrence": {
+						"frequency": "Minute",
+						"interval": 15,
+						"startTime": "2026-12-08T08:57:00",
+						"endTime": "2026-12-09T03:57:00",
+						"timeZone": "India Standard Time"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl-adf-file-transfer-source-to-target-v1')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/pl-adf-foreach-table-sd-v0')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
@@ -1773,278 +1856,6 @@
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/datasets/ds_adf_source_sd')]",
 				"[concat(variables('factoryId'), '/pipelines/pl_adf_copy_sd_v0')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl-adf-foreach-table-sd-v1')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "Execute Same Pipeline ForEach Table",
-						"description": "This Pipeline helps us to execute the same pipeline for multiple tables;",
-						"type": "ForEach",
-						"dependsOn": [
-							{
-								"activity": "Input Parameters",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@activity('Input Parameters').output.value",
-								"type": "Expression"
-							},
-							"isSequential": false,
-							"activities": [
-								{
-									"name": "Execute Data Ingestion Pipeline",
-									"type": "ExecutePipeline",
-									"dependsOn": [],
-									"policy": {
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"pipeline": {
-											"referenceName": "pl_adf_copy_sd_v1",
-											"type": "PipelineReference"
-										},
-										"waitOnCompletion": true,
-										"parameters": {
-											"source_schema": {
-												"value": "@item().table_schema",
-												"type": "Expression"
-											},
-											"source_table": {
-												"value": "@item().table_name\n\t\t",
-												"type": "Expression"
-											},
-											"sink_root": {
-												"value": "@item().sink_root\r\n",
-												"type": "Expression"
-											},
-											"sink_sub_root": {
-												"value": "@item().sink_sub_root",
-												"type": "Expression"
-											}
-										}
-									}
-								},
-								{
-									"name": "Success Table Consolidator",
-									"type": "AppendVariable",
-									"dependsOn": [
-										{
-											"activity": "Execute Data Ingestion Pipeline",
-											"dependencyConditions": [
-												"Succeeded"
-											]
-										}
-									],
-									"userProperties": [],
-									"typeProperties": {
-										"variableName": "Ingested_Table_Name_Status",
-										"value": {
-											"value": "@concat(item().table_name,'Table -','Ingestion Successful!!!')",
-											"type": "Expression"
-										}
-									}
-								},
-								{
-									"name": "Failed Table Consolidator",
-									"type": "AppendVariable",
-									"dependsOn": [
-										{
-											"activity": "Execute Data Ingestion Pipeline",
-											"dependencyConditions": [
-												"Failed"
-											]
-										}
-									],
-									"userProperties": [],
-									"typeProperties": {
-										"variableName": "Ingested_Table_Name_Status",
-										"value": {
-											"value": "@concat(item().table_name,'Table -','Ingestion Failed!!!')",
-											"type": "Expression"
-										}
-									}
-								}
-							]
-						}
-					},
-					{
-						"name": "Input Parameters",
-						"type": "Lookup",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "AzureSqlSource",
-								"sqlReaderQuery": "select table_name,table_schema,sink_root,sink_sub_root from metadata.table_metadata;",
-								"queryTimeout": "02:00:00",
-								"partitionOption": "None"
-							},
-							"dataset": {
-								"referenceName": "ds_adf_source_sd",
-								"type": "DatasetReference",
-								"parameters": {
-									"schema_name_source": "any_schema",
-									"table_name_source": "any_table"
-								}
-							},
-							"firstRowOnly": false
-						}
-					},
-					{
-						"name": "Send Consolidated Email",
-						"type": "ExecutePipeline",
-						"dependsOn": [
-							{
-								"activity": "Execute Same Pipeline ForEach Table",
-								"dependencyConditions": [
-									"Completed"
-								]
-							}
-						],
-						"policy": {
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"pipeline": {
-								"referenceName": "pl-adf-conso-E-notification-sd",
-								"type": "PipelineReference"
-							},
-							"waitOnCompletion": true,
-							"parameters": {
-								"email_recipient": {
-									"value": "@pipeline().globalParameters.global_email_recipient",
-									"type": "Expression"
-								},
-								"ingested_table_name_and_status": {
-									"value": "@variables('Ingested_Table_Name_Status')",
-									"type": "Expression"
-								},
-								"parent_pipeline_run_id": {
-									"value": "@pipeline().RunId",
-									"type": "Expression"
-								}
-							}
-						}
-					},
-					{
-						"name": "Pipeline Failure",
-						"type": "Fail",
-						"dependsOn": [
-							{
-								"activity": "Execute Same Pipeline ForEach Table",
-								"dependencyConditions": [
-									"Failed"
-								]
-							}
-						],
-						"userProperties": [],
-						"typeProperties": {
-							"message": "Internal Error - This Pipeline has failed due to previous activity",
-							"errorCode": "500"
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"variables": {
-					"table_ingestion_status": {
-						"type": "Array"
-					},
-					"Ingested_Table_Name_Status": {
-						"type": "Array"
-					}
-				},
-				"annotations": [],
-				"lastPublishTime": "2026-12-07T08:12:05Z"
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_adf_source_sd')]",
-				"[concat(variables('factoryId'), '/pipelines/pl-adf-conso-E-notification-sd')]",
-				"[concat(variables('factoryId'), '/pipelines/pl_adf_copy_sd_v1')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/tgr-event-source-sink-sd')]",
-			"type": "Microsoft.DataFactory/factories/triggers",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"annotations": [],
-				"runtimeState": "Started",
-				"pipelines": [
-					{
-						"pipelineReference": {
-							"referenceName": "pl-adf-file-transfer-source-to-target-v1",
-							"type": "PipelineReference"
-						},
-						"parameters": {
-							"trigger_file_name": "[parameters('tgr-event-source-sink-sd_properties_pl-adf-file-transfer-source-to-target-v1_parameters_trigger_file_name')]"
-						}
-					}
-				],
-				"type": "BlobEventsTrigger",
-				"typeProperties": {
-					"blobPathBeginsWith": "/source-system/blobs/source-folder",
-					"blobPathEndsWith": ".txt",
-					"ignoreEmptyBlobs": true,
-					"scope": "[parameters('tgr-event-source-sink-sd_properties_typeProperties_scope')]",
-					"events": [
-						"Microsoft.Storage.BlobCreated"
-					]
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/pipelines/pl-adf-file-transfer-source-to-target-v1')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/tgr-scheduled-source-sink-sd')]",
-			"type": "Microsoft.DataFactory/factories/triggers",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"annotations": [],
-				"runtimeState": "Started",
-				"pipelines": [
-					{
-						"pipelineReference": {
-							"referenceName": "pl-adf-file-transfer-source-to-target-v1",
-							"type": "PipelineReference"
-						},
-						"parameters": {}
-					}
-				],
-				"type": "ScheduleTrigger",
-				"typeProperties": {
-					"recurrence": {
-						"frequency": "Minute",
-						"interval": 15,
-						"startTime": "2026-12-08T08:57:00",
-						"endTime": "2026-12-09T03:57:00",
-						"timeZone": "India Standard Time"
-					}
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/pipelines/pl-adf-file-transfer-source-to-target-v1')]"
 			]
 		}
 	]

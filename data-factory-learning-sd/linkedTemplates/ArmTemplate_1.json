@@ -1,0 +1,220 @@
+{
+	"$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"type": "string",
+			"metadata": "Data Factory name",
+			"defaultValue": "data-factory-learning-sd"
+		}
+	},
+	"variables": {
+		"factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+	},
+	"resources": [
+		{
+			"name": "[concat(parameters('factoryName'), '/pl-adf-foreach-table-sd-v1')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Execute Same Pipeline ForEach Table",
+						"description": "This Pipeline helps us to execute the same pipeline for multiple tables;",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "Input Parameters",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('Input Parameters').output.value",
+								"type": "Expression"
+							},
+							"isSequential": false,
+							"activities": [
+								{
+									"name": "Execute Data Ingestion Pipeline",
+									"type": "ExecutePipeline",
+									"dependsOn": [],
+									"policy": {
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"pipeline": {
+											"referenceName": "pl_adf_copy_sd_v1",
+											"type": "PipelineReference"
+										},
+										"waitOnCompletion": true,
+										"parameters": {
+											"source_schema": {
+												"value": "@item().table_schema",
+												"type": "Expression"
+											},
+											"source_table": {
+												"value": "@item().table_name\n\t\t",
+												"type": "Expression"
+											},
+											"sink_root": {
+												"value": "@item().sink_root\r\n",
+												"type": "Expression"
+											},
+											"sink_sub_root": {
+												"value": "@item().sink_sub_root",
+												"type": "Expression"
+											}
+										}
+									}
+								},
+								{
+									"name": "Success Table Consolidator",
+									"type": "AppendVariable",
+									"dependsOn": [
+										{
+											"activity": "Execute Data Ingestion Pipeline",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"userProperties": [],
+									"typeProperties": {
+										"variableName": "Ingested_Table_Name_Status",
+										"value": {
+											"value": "@concat(item().table_name,'Table -','Ingestion Successful!!!')",
+											"type": "Expression"
+										}
+									}
+								},
+								{
+									"name": "Failed Table Consolidator",
+									"type": "AppendVariable",
+									"dependsOn": [
+										{
+											"activity": "Execute Data Ingestion Pipeline",
+											"dependencyConditions": [
+												"Failed"
+											]
+										}
+									],
+									"userProperties": [],
+									"typeProperties": {
+										"variableName": "Ingested_Table_Name_Status",
+										"value": {
+											"value": "@concat(item().table_name,'Table -','Ingestion Failed!!!')",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						}
+					},
+					{
+						"name": "Input Parameters",
+						"type": "Lookup",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderQuery": "select table_name,table_schema,sink_root,sink_sub_root from metadata.table_metadata;",
+								"queryTimeout": "02:00:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_adf_source_sd",
+								"type": "DatasetReference",
+								"parameters": {
+									"schema_name_source": "any_schema",
+									"table_name_source": "any_table"
+								}
+							},
+							"firstRowOnly": false
+						}
+					},
+					{
+						"name": "Send Consolidated Email",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "Execute Same Pipeline ForEach Table",
+								"dependencyConditions": [
+									"Completed"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl-adf-conso-E-notification-sd",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"email_recipient": {
+									"value": "@pipeline().globalParameters.global_email_recipient",
+									"type": "Expression"
+								},
+								"ingested_table_name_and_status": {
+									"value": "@variables('Ingested_Table_Name_Status')",
+									"type": "Expression"
+								},
+								"parent_pipeline_run_id": {
+									"value": "@pipeline().RunId",
+									"type": "Expression"
+								}
+							}
+						}
+					},
+					{
+						"name": "Pipeline Failure",
+						"type": "Fail",
+						"dependsOn": [
+							{
+								"activity": "Execute Same Pipeline ForEach Table",
+								"dependencyConditions": [
+									"Failed"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"message": "Internal Error - This Pipeline has failed due to previous activity",
+							"errorCode": "500"
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"variables": {
+					"table_ingestion_status": {
+						"type": "Array"
+					},
+					"Ingested_Table_Name_Status": {
+						"type": "Array"
+					}
+				},
+				"annotations": [],
+				"lastPublishTime": "2026-12-07T08:12:05Z"
+			},
+			"dependsOn": []
+		}
+	]
+}
