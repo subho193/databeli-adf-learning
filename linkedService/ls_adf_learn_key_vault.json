@@ -1,0 +1,10 @@
+{
+	"name": "ls_adf_learn_key_vault",
+	"properties": {
+		"annotations": [],
+		"type": "AzureKeyVault",
+		"typeProperties": {
+			"baseUrl": "https://kv-adf-learn-sd.vault.azure.net/"
+		}
+	}
+}
